@@ -1,0 +1,18 @@
+diff --git a/Cyanide/tweaks/themer.m b/Cyanide/tweaks/themer.m
+index 996aa9f..033021e 100644
+--- a/Cyanide/tweaks/themer.m
++++ b/Cyanide/tweaks/themer.m
+@@ -2197,6 +2197,13 @@ bool themer_repaint_page_in_session(uint64_t pageListView)
+     NSDictionary<NSString *, NSData *> *activeData = gThemerActiveThemeDataByBundle;
+     if (activeData.count == 0) return themer_repaint_visible_theme_views_in_session();
+ 
++    // [glassfix] App Library or a folder is frontmost: pageListView is 0 and the
++    // stock path below walks every window on SpringBoard's main thread, stalling
++    // the Home Screen for several seconds (the "page=0x0 ... elapsed=4184ms" log
++    // lines). Skip it. Themed icons in the App Library / that folder keep stock
++    // art; real Home Screen pages are unaffected (they pass a valid list view).
++    if (!r_is_objc_ptr(pageListView)) return true;
++
+     uint64_t startUS = themer_now_us();
+     uint64_t listViewCls = r_class("SBIconListView");
+     uint64_t iconViewCls = r_class("SBIconView");

@@ -1,0 +1,58 @@
+name: Build Cyanide (glassfix)
+
+# 手动触发：Actions 页 → 左边选 "Build Cyanide (glassfix)" → Run workflow
+on:
+  workflow_dispatch:
+    inputs:
+      variant:
+        description: "选哪个修复版本"
+        type: choice
+        default: B-skip-applibrary-scan
+        options:
+          - B-skip-applibrary-scan   # 保留后台修补，只跳过 App 资源库/文件夹的全窗口扫描（推荐）
+          - A-no-background-loop      # 完全不开后台循环，应用一次（最省电，图标可能在部分页面回退）
+          - both                     # 两个补丁都打
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout this repo (补丁 + 工作流)
+        uses: actions/checkout@v4
+        with:
+          path: glassfix
+
+      - name: Show toolchain
+        run: |
+          xcodebuild -version || true
+          sw_vers || true
+
+      - name: Clone Cyanide-terminus @ beta-9
+        run: git clone --branch beta-9 https://github.com/kolbicz/Cyanide-terminus.git src
+
+      - name: Apply patch
+        working-directory: src
+        run: |
+          set -e
+          case "${{ inputs.variant }}" in
+            A-no-background-loop)
+              git apply --verbose ../glassfix/patches/variant-a-no-background-loop.patch ;;
+            both)
+              git apply --verbose ../glassfix/patches/variant-b-skip-applibrary-scan.patch
+              git apply --verbose ../glassfix/patches/variant-a-no-background-loop.patch ;;
+            *)
+              git apply --verbose ../glassfix/patches/variant-b-skip-applibrary-scan.patch ;;
+          esac
+          git --no-pager diff --stat
+
+      - name: Build unsigned IPA
+        working-directory: src
+        run: ./build.sh
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: Cyanide-glassfix-${{ inputs.variant }}
+          path: src/build/Cyanide-*.ipa
+          if-no-files-found: error

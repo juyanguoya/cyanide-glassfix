@@ -1,0 +1,22 @@
+diff --git a/Cyanide/SettingsViewController.m b/Cyanide/SettingsViewController.m
+index 180c3db..b94981f 100644
+--- a/Cyanide/SettingsViewController.m
++++ b/Cyanide/SettingsViewController.m
+@@ -2163,8 +2163,15 @@ static BOOL settings_themer_live_repair_enabled(NSUserDefaults *d)
+ 
+ static BOOL settings_snowboardlite_live_repair_enabled(NSUserDefaults *d)
+ {
+-    return [d boolForKey:kSettingsSnowBoardLiteEnabled] &&
+-           settings_tweak_is_applied(kSettingsSnowBoardLiteEnabled);
++    // [glassfix] Variant A: never run the SnowBoard Lite background repair loop.
++    // The theme is still applied once per run (the apply path does not call this
++    // function). Without the loop there is no App Library scan and Cyanide needs
++    // no persistent background session, so it can be closed after applying.
++    // Trade-off: icons may revert on late-built pages and always on respring —
++    // open Cyanide and run SnowBoard Lite again to restore them.
++    (void)d;
++    (void)kSettingsSnowBoardLiteEnabled;
++    return NO;
+ }
+ 
+ static BOOL settings_icon_theme_live_repair_enabled(NSUserDefaults *d)
